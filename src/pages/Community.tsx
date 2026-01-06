@@ -5,63 +5,43 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { 
-  MessageCircle, 
-  Search, 
-  Plus, 
-  ThumbsUp, 
-  MessageSquare, 
+import {
+  MessageCircle,
+  Search,
+  Plus,
+  ThumbsUp,
+  MessageSquare,
   Clock,
   User,
   Award
 } from "lucide-react";
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 
-const discussions = [
-  {
-    id: "1",
-    title: "How to prepare for DSA interviews in 3rd year?",
-    author: "Priya M.",
-    authorRole: "junior" as const,
-    category: "Placements",
-    replies: 12,
-    likes: 24,
-    timeAgo: "2 hours ago",
-    preview: "I'm in my 3rd year CSE and placements are coming up. What's the best way to prepare for DSA rounds?",
-  },
-  {
-    id: "2",
-    title: "Best resources for Machine Learning beginners",
-    author: "Vikram S.",
-    authorRole: "senior" as const,
-    category: "Academics",
-    replies: 8,
-    likes: 31,
-    timeAgo: "5 hours ago",
-    preview: "Here's a compiled list of ML resources I used during my internship preparation. Hope it helps!",
-  },
-  {
-    id: "3",
-    title: "Tips for managing project + academics balance?",
-    author: "Anonymous",
-    authorRole: "junior" as const,
-    category: "General",
-    replies: 15,
-    likes: 42,
-    timeAgo: "1 day ago",
-    preview: "I've taken up multiple projects but struggling to keep up with academics. Any advice?",
-  },
-  {
-    id: "4",
-    title: "Internship experience at Google - AMA",
-    author: "Rahul K.",
-    authorRole: "senior" as const,
-    category: "Internships",
-    replies: 28,
-    likes: 67,
-    timeAgo: "2 days ago",
-    preview: "Just completed my summer internship at Google. Ask me anything about the process and experience!",
-  },
-];
+interface Doubt {
+  id: string;
+  title: string;
+  content: string;
+  topic: string;
+  is_anonymous: boolean;
+  status: string;
+  user_id: string;
+  created_at: string;
+  user_name?: string;
+  user_role?: string;
+  replies?: any[];
+}
 
 const categories = [
   "All Topics",
@@ -73,6 +53,91 @@ const categories = [
 ];
 
 const Community = () => {
+  const [askQuestionOpen, setAskQuestionOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    content: "",
+    topic: "",
+    isAnonymous: false,
+  });
+  const [discussions, setDiscussions] = useState<Doubt[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState("All Topics");
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchDiscussions = async () => {
+      try {
+        setLoading(true);
+        // Fetch approved doubts only
+        const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/doubts');
+        if (response.ok) {
+          const data = await response.json();
+          // Filter to only show approved doubts
+          const approvedDoubts = data.filter((doubt: Doubt) => doubt.status === 'approved');
+          setDiscussions(approvedDoubts);
+        }
+      } catch (error) {
+        console.error('Error fetching discussions:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to fetch discussions.',
+          variant: 'destructive',
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDiscussions();
+  }, []);
+
+  const handleAskQuestion = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast({
+          title: 'Error',
+          description: 'Please login to ask a question.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/doubts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Success',
+          description: 'Your question has been posted!',
+        });
+        setAskQuestionOpen(false);
+        setFormData({ title: "", content: "", topic: "", isAnonymous: false });
+      } else {
+        const errorData = await response.json();
+        toast({
+          title: 'Error',
+          description: errorData.error || 'Failed to post question.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error posting question:', error);
+      toast({
+        title: 'Error',
+        description: 'An error occurred while posting your question.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
@@ -89,7 +154,7 @@ const Community = () => {
                   Ask questions, share knowledge, and connect with seniors
                 </p>
               </div>
-              <Button variant="accent" size="lg" className="gap-2">
+              <Button variant="accent" size="lg" className="gap-2" onClick={() => setAskQuestionOpen(true)}>
                 <Plus className="h-5 w-5" />
                 Ask a Question
               </Button>
@@ -137,57 +202,62 @@ const Community = () => {
             </div>
 
             <TabsContent value="discussions" className="space-y-4">
-              {discussions.map((discussion) => (
-                <Card
-                  key={discussion.id}
-                  className="hover:shadow-elevated hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Badge variant="secondary">{discussion.category}</Badge>
-                        </div>
-                        <h3 className="font-heading font-semibold text-lg text-foreground hover:text-primary transition-colors">
-                          {discussion.title}
-                        </h3>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground text-sm line-clamp-2 mb-4">
-                      {discussion.preview}
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-                            <User className="h-4 w-4 text-muted-foreground" />
+              {loading ? (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">Loading discussions...</p>
+                </div>
+              ) : discussions.length === 0 ? (
+                <div className="text-center py-12">
+                  <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-xl font-heading font-semibold mb-2">No Discussions Yet</h3>
+                  <p className="text-muted-foreground">Be the first to ask a question!</p>
+                </div>
+              ) : (
+                discussions.map((discussion) => (
+                  <Card
+                    key={discussion.id}
+                    className="hover:shadow-elevated hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
+                  >
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Badge variant="secondary">{discussion.topic}</Badge>
                           </div>
-                          <span className="text-sm font-medium">{discussion.author}</span>
-                          {discussion.authorRole === "senior" && (
-                            <Badge variant="senior" className="text-xs">Senior</Badge>
-                          )}
+                          <h3 className="font-heading font-semibold text-lg text-foreground hover:text-primary transition-colors">
+                            {discussion.title}
+                          </h3>
                         </div>
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {discussion.timeAgo}
-                        </span>
                       </div>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <ThumbsUp className="h-4 w-4" />
-                          {discussion.likes}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <MessageSquare className="h-4 w-4" />
-                          {discussion.replies}
-                        </span>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-muted-foreground text-sm line-clamp-2 mb-4">
+                        {discussion.content}
+                      </p>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                              <User className="h-4 w-4 text-muted-foreground" />
+                            </div>
+                            <span className="text-sm font-medium">{discussion.is_anonymous ? 'Anonymous' : `User ${String(discussion.user_id).slice(0, 6)}`}</span>
+                          </div>
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {new Date(discussion.created_at).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <MessageSquare className="h-4 w-4" />
+                            {discussion.replies?.length || 0}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </TabsContent>
 
             <TabsContent value="mentors">
@@ -206,6 +276,84 @@ const Community = () => {
         </div>
       </main>
       <Footer />
+      
+      {/* Ask Question Dialog */}
+      <Dialog open={askQuestionOpen} onOpenChange={setAskQuestionOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Ask a Question</DialogTitle>
+            <DialogDescription>
+              Post your doubt to get help from the community
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="title" className="text-right">
+                Title
+              </Label>
+              <Input
+                id="title"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                className="col-span-3"
+                placeholder="Enter a clear title for your question"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="topic" className="text-right">
+                Topic
+              </Label>
+              <Select
+                value={formData.topic}
+                onValueChange={(value) => setFormData({ ...formData, topic: value })}
+              >
+                <SelectTrigger className="col-span-3">
+                  <SelectValue placeholder="Select a topic" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Placements">Placements</SelectItem>
+                  <SelectItem value="Academics">Academics</SelectItem>
+                  <SelectItem value="Internships">Internships</SelectItem>
+                  <SelectItem value="Projects">Projects</SelectItem>
+                  <SelectItem value="General">General</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label htmlFor="content" className="text-right pt-2">
+                Content
+              </Label>
+              <Textarea
+                id="content"
+                value={formData.content}
+                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                className="col-span-3 min-h-[120px]"
+                placeholder="Describe your question in detail..."
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="anonymous"
+                checked={formData.isAnonymous}
+                onChange={(e) => setFormData({ ...formData, isAnonymous: e.target.checked })}
+                className="h-4 w-4"
+              />
+              <Label htmlFor="anonymous" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                Post anonymously
+              </Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAskQuestionOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" onClick={handleAskQuestion}>
+              Post Question
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

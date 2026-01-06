@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Eye, EyeOff, Mail, Lock, User, GraduationCap, ArrowRight } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
 
 const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -15,10 +16,50 @@ const Signup = () => {
     password: "",
     role: "junior",
   });
+  const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
+  const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Signup:", formData);
+    setIsLoading(true);
+    
+    try {
+      const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: formData.email, password: formData.password }),
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        // Redirect to login page
+        navigate('/login');
+        
+        toast({
+          title: 'Signup Successful',
+          description: 'Your account has been created. Please log in.',
+        });
+      } else {
+        toast({
+          title: 'Signup Failed',
+          description: data.error || 'Email is not allowed to sign up.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error during signup:', error);
+      toast({
+        title: 'Error',
+        description: 'An error occurred during signup. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -179,8 +220,8 @@ const Signup = () => {
                   </RadioGroup>
                 </div>
 
-                <Button type="submit" variant="hero" size="lg" className="w-full group">
-                  Create Account
+                <Button type="submit" variant="hero" size="lg" className="w-full group" disabled={isLoading}>
+                  {isLoading ? 'Creating Account...' : 'Create Account'}
                   <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
 

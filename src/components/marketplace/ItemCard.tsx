@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Eye, MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export interface MarketplaceItem {
   id: string;
@@ -44,7 +45,8 @@ export function ItemCard({ item }: ItemCardProps) {
   };
 
   return (
-    <Card className="group overflow-hidden hover:shadow-elevated hover:-translate-y-1 transition-all duration-300">
+    <Link to={`/marketplace/${item.id}`} className="block">
+      <Card className="group overflow-hidden hover:shadow-elevated hover:-translate-y-1 transition-all duration-300">
       {/* Image */}
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         <img
@@ -98,5 +100,6 @@ export function ItemCard({ item }: ItemCardProps) {
         </div>
       </div>
     </Card>
+    </Link>
   );
 }

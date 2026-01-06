@@ -17,6 +17,7 @@ import {
   CheckCircle2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useRef } from "react";
 
 const categories = [
   "Lab Equipment",
@@ -41,14 +42,114 @@ const UploadItem = () => {
     description: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [images, setImages] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleImageUpload = (files: FileList) => {
+    const validFiles: File[] = [];
+    
+    for (let i = 0; i < Math.min(files.length, 4); i++) {
+      const file = files[i];
+      if (file.size <= 5 * 1024 * 1024 && (file.type === 'image/png' || file.type === 'image/jpeg')) {
+        validFiles.push(file);
+      } else {
+        toast({
+          title: 'Invalid File',
+          description: `File ${file.name} is invalid. Only PNG/JPG up to 5MB allowed.`,
+          variant: 'destructive',
+        });
+      }
+    }
+
+    setImages(prev => [...prev, ...validFiles].slice(0, 4));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    toast({
-      title: "Item submitted for approval!",
-      description: "You'll be notified once an admin reviews your listing.",
-    });
+    
+    if (images.length === 0) {
+      toast({
+        title: 'Error',
+        description: 'Please upload at least one image.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      // Upload images first
+      const imageUrls = await Promise.all(
+        images.map(async (image) => {
+          const formData = new FormData();
+          formData.append('image', image);
+
+          const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/upload', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+            body: formData,
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            console.error('Image upload error:', errorData);
+            throw new Error(errorData.error || 'Image upload failed');
+          }
+
+          const data = await response.json();
+          return data.path;
+        })
+      );
+
+      // Submit item data with image URLs - map frontend field names to backend expectations
+      const itemData = {
+        title: formData.name, // Map name to title
+        description: formData.description,
+        category: formData.category,
+        condition: formData.condition,
+        price: formData.priceType === 'free' ? '0' : formData.price,
+        image_path: imageUrls[0], // Use first image as primary
+      };
+
+      console.log('Submitting item data:', itemData);
+
+      const itemResponse = await fetch('https://campusconnect-gdg-backend.onrender.com/api/items', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(itemData),
+      });
+
+      if (itemResponse.ok) {
+        setSubmitted(true);
+        toast({
+          title: "Item submitted for approval!",
+          description: "You'll be notified once an admin reviews your listing.",
+        });
+      } else {
+        const errorData = await itemResponse.json();
+        toast({
+          title: 'Error',
+          description: errorData.error || 'Failed to submit item.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error submitting item:', error);
+      toast({
+        title: 'Error',
+        description: 'An error occurred while submitting your item.',
+        variant: 'destructive',
+      });
+    }
   };
 
   if (submitted) {
@@ -241,7 +342,25 @@ const UploadItem = () => {
                 {/* Image Upload */}
                 <div className="space-y-2">
                   <Label>Upload Images *</Label>
-                  <div className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors cursor-pointer">
+                  <div
+                    className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/50 transition-colors cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (e.dataTransfer.files.length > 0) {
+                        handleImageUpload(e.dataTransfer.files);
+                      }
+                    }}
+                  >
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      accept="image/png, image/jpeg"
+                      multiple
+                      onChange={(e) => e.target.files && handleImageUpload(e.target.files)}
+                      className="hidden"
+                    />
                     <ImageIcon className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
                     <p className="text-sm font-medium text-foreground mb-1">
                       Click to upload or drag and drop
@@ -250,6 +369,19 @@ const UploadItem = () => {
                       PNG, JPG up to 5MB (max 4 images)
                     </p>
                   </div>
+                  {images.length > 0 && (
+                    <div className="flex gap-2 flex-wrap mt-2">
+                      {images.map((image, index) => (
+                        <div key={index} className="relative w-20 h-20 rounded-lg overflow-hidden border border-border">
+                          <img
+                            src={URL.createObjectURL(image)}
+                            alt={`Preview ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Info Notice */}

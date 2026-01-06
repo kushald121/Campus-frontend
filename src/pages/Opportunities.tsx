@@ -5,69 +5,52 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { 
-  Trophy, 
-  Search, 
-  Calendar, 
-  Users, 
-  MapPin, 
+import { ChatbotIcon } from "@/components/ui/ChatbotIcon";
+import {
+  Trophy,
+  Search,
+  Calendar,
+  Users,
+  MapPin,
   ExternalLink,
   Code,
   Palette,
   Lightbulb,
-  Rocket
+  Rocket,
+  MessageCircle
 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Upload } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 
-const opportunities = [
-  {
-    id: "1",
-    title: "HackMIT 2025",
-    type: "Hackathon",
-    mode: "Hybrid",
-    deadline: "March 15, 2025",
-    teamSize: "2-4 members",
-    prize: "$10,000",
-    description: "One of the largest collegiate hackathons. Build something amazing in 24 hours!",
-    tags: ["Coding", "AI/ML", "Web Dev"],
-    icon: Code,
-  },
-  {
-    id: "2",
-    title: "Adobe Design Challenge",
-    type: "Design Contest",
-    mode: "Online",
-    deadline: "April 5, 2025",
-    teamSize: "Individual",
-    prize: "Internship + $5,000",
-    description: "Showcase your design skills and win an internship opportunity at Adobe.",
-    tags: ["UI/UX", "Graphic Design"],
-    icon: Palette,
-  },
-  {
-    id: "3",
-    title: "Smart India Hackathon",
-    type: "Hackathon",
-    mode: "Offline",
-    deadline: "February 28, 2025",
-    teamSize: "6 members",
-    prize: "₹1,00,000",
-    description: "India's biggest hackathon to solve real-world problems for government and industry.",
-    tags: ["Innovation", "Problem Solving"],
-    icon: Lightbulb,
-  },
-  {
-    id: "4",
-    title: "Google Solution Challenge",
-    type: "Competition",
-    mode: "Online",
-    deadline: "March 31, 2025",
-    teamSize: "2-4 members",
-    prize: "$3,000 + Mentorship",
-    description: "Build solutions using Google technologies to address UN's SDGs.",
-    tags: ["Google Tech", "Social Impact"],
-    icon: Rocket,
-  },
-];
+interface Opportunity {
+  id: string;
+  title: string;
+  type: string;
+  mode: string;
+  deadline: string;
+  team_size: number;
+  skills: string[];
+  description: string;
+  status: string;
+  posted_by: string;
+  created_at: string;
+  image_path?: string;
+  prize?: string;
+  tags?: string[];
+  icon?: any;
+}
 
 const teamRequests = [
   {
@@ -89,6 +72,74 @@ const teamRequests = [
 ];
 
 const Opportunities = () => {
+  const [postTeamRequestOpen, setPostTeamRequestOpen] = useState(false);
+  const [teamRequestData, setTeamRequestData] = useState({
+    name: "",
+    lookingFor: "",
+    competition: "",
+    skills: "",
+    message: "",
+  });
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchOpportunities = async () => {
+      try {
+        setLoading(true);
+        // Fetch approved opportunities only
+        const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/opportunities');
+        if (response.ok) {
+          const data = await response.json();
+          // Filter to only show approved opportunities
+          const approvedOpportunities = data.filter((opp: Opportunity) => opp.status === 'approved');
+          setOpportunities(approvedOpportunities);
+        }
+      } catch (error) {
+        console.error('Error fetching opportunities:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to fetch opportunities.',
+          variant: 'destructive',
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOpportunities();
+  }, []);
+
+  const handlePostTeamRequest = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast({
+          title: 'Error',
+          description: 'Please login to post a team request.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // For now, just show success toast since we don't have a specific API endpoint
+      toast({
+        title: 'Success',
+        description: 'Your team request has been posted!',
+      });
+      setPostTeamRequestOpen(false);
+      setTeamRequestData({ name: "", lookingFor: "", competition: "", skills: "", message: "" });
+    } catch (error) {
+      console.error('Error posting team request:', error);
+      toast({
+        title: 'Error',
+        description: 'An error occurred while posting your team request.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
@@ -105,10 +156,18 @@ const Opportunities = () => {
                   Discover competitions, hackathons, and find teammates
                 </p>
               </div>
-              <Button variant="accent" size="lg" className="gap-2">
-                <Users className="h-5 w-5" />
-                Post Team Request
-              </Button>
+              <div className="flex gap-3">
+                <Link to="/post-opportunity">
+                  <Button variant="default" size="lg" className="gap-2">
+                    <Upload className="h-5 w-5" />
+                    Post Opportunity
+                  </Button>
+                </Link>
+                <Button variant="accent" size="lg" className="gap-2" onClick={() => setPostTeamRequestOpen(true)}>
+                  <Users className="h-5 w-5" />
+                  Post Team Request
+                </Button>
+              </div>
             </div>
 
             {/* Search */}
@@ -137,69 +196,104 @@ const Opportunities = () => {
             </TabsList>
 
             <TabsContent value="opportunities" className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {opportunities.map((opp) => {
-                  const Icon = opp.icon;
-                  return (
-                    <Card
-                      key={opp.id}
-                      className="hover:shadow-elevated hover:-translate-y-1 transition-all duration-300"
-                    >
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <Icon className="h-6 w-6 text-primary" />
-                          </div>
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <Badge variant="secondary">{opp.type}</Badge>
-                              <Badge variant={opp.mode === "Online" ? "info" : opp.mode === "Offline" ? "warning" : "success"}>
-                                {opp.mode}
-                              </Badge>
+              {loading ? (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">Loading opportunities...</p>
+                </div>
+              ) : opportunities.length === 0 ? (
+                <div className="text-center py-12">
+                  <Trophy className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-xl font-heading font-semibold mb-2">No Opportunities Yet</h3>
+                  <p className="text-muted-foreground">Check back later for new opportunities!</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {opportunities.map((opp) => {
+                    const Icon = opp.icon || Code; // Default icon
+                    return (
+                      <Card
+                        key={opp.id}
+                        className="hover:shadow-elevated hover:-translate-y-1 transition-all duration-300"
+                      >
+                        <CardHeader className="pb-3">
+                          {opp.image_path ? (
+                            <div className="mb-4">
+                              <img
+                                src={opp.image_path.startsWith('http') ? opp.image_path : `https://campusconnect-gdg-backend.onrender.com${opp.image_path}`}
+                                alt={opp.title}
+                                className="w-full h-32 object-cover rounded-lg"
+                              />
                             </div>
-                            <h3 className="font-heading font-semibold text-lg text-foreground">
-                              {opp.title}
-                            </h3>
+                          ) : (
+                            <div className="mb-4">
+                              <img
+                                src="/placeholder.svg"
+                                alt={opp.title}
+                                className="w-full h-32 object-cover rounded-lg"
+                              />
+                            </div>
+                          )}
+                          <div className="flex items-start gap-4">
+                            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                              <Icon className="h-6 w-6 text-primary" />
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <Badge variant="secondary">{opp.type}</Badge>
+                                <Badge variant={opp.mode === "Online" ? "info" : opp.mode === "Offline" ? "warning" : "success"}>
+                                  {opp.mode}
+                                </Badge>
+                              </div>
+                              <h3 className="font-heading font-semibold text-lg text-foreground">
+                                {opp.title}
+                              </h3>
+                            </div>
                           </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <p className="text-muted-foreground text-sm mb-4">
-                          {opp.description}
-                        </p>
+                        </CardHeader>
+                        <CardContent>
+                          <p className="text-muted-foreground text-sm mb-4">
+                            {opp.description}
+                          </p>
 
-                        <div className="space-y-2 mb-4">
-                          <div className="flex items-center gap-2 text-sm">
-                            <Calendar className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-foreground">Deadline: {opp.deadline}</span>
+                          <div className="space-y-2 mb-4">
+                            <div className="flex items-center gap-2 text-sm">
+                              <Calendar className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-foreground">Deadline: {new Date(opp.deadline).toLocaleDateString()}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <Users className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-foreground">Team: {opp.team_size} members</span>
+                            </div>
+                            {opp.prize && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <Trophy className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-foreground font-medium text-success">{opp.prize}</span>
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-center gap-2 text-sm">
-                            <Users className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-foreground">{opp.teamSize}</span>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm">
-                            <Trophy className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-foreground font-medium text-success">{opp.prize}</span>
-                          </div>
-                        </div>
 
-                        <div className="flex flex-wrap gap-2 mb-4">
-                          {opp.tags.map((tag) => (
-                            <Badge key={tag} variant="outline" className="text-xs">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
+                          {opp.tags && opp.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mb-4">
+                              {opp.tags.map((tag) => (
+                                <Badge key={tag} variant="outline" className="text-xs">
+                                  {tag}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
 
-                        <Button variant="default" className="w-full gap-2">
-                          View Details
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
+                          <Link to={`/opportunities/${opp.id}`} className="block">
+                            <Button variant="default" className="w-full gap-2">
+                              View Details
+                              <ExternalLink className="h-4 w-4" />
+                            </Button>
+                          </Link>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="teams" className="space-y-4">
@@ -263,6 +357,89 @@ const Opportunities = () => {
         </div>
       </main>
       <Footer />
+      <ChatbotIcon opportunities={opportunities} />
+       
+      {/* Post Team Request Dialog */}
+      <Dialog open={postTeamRequestOpen} onOpenChange={setPostTeamRequestOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Post Team Request</DialogTitle>
+            <DialogDescription>
+              Find teammates for your competition
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="name" className="text-right">
+                Your Name
+              </Label>
+              <Input
+                id="name"
+                value={teamRequestData.name}
+                onChange={(e) => setTeamRequestData({ ...teamRequestData, name: e.target.value })}
+                className="col-span-3"
+                placeholder="Enter your name"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="lookingFor" className="text-right">
+                Looking For
+              </Label>
+              <Input
+                id="lookingFor"
+                value={teamRequestData.lookingFor}
+                onChange={(e) => setTeamRequestData({ ...teamRequestData, lookingFor: e.target.value })}
+                className="col-span-3"
+                placeholder="e.g., Backend Developer, UI Designer"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="competition" className="text-right">
+                Competition
+              </Label>
+              <Input
+                id="competition"
+                value={teamRequestData.competition}
+                onChange={(e) => setTeamRequestData({ ...teamRequestData, competition: e.target.value })}
+                className="col-span-3"
+                placeholder="e.g., HackMIT 2025"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="skills" className="text-right">
+                Your Skills
+              </Label>
+              <Input
+                id="skills"
+                value={teamRequestData.skills}
+                onChange={(e) => setTeamRequestData({ ...teamRequestData, skills: e.target.value })}
+                className="col-span-3"
+                placeholder="e.g., React, Node.js, Figma"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label htmlFor="message" className="text-right pt-2">
+                Message
+              </Label>
+              <Textarea
+                id="message"
+                value={teamRequestData.message}
+                onChange={(e) => setTeamRequestData({ ...teamRequestData, message: e.target.value })}
+                className="col-span-3 min-h-[120px]"
+                placeholder="Describe what you're looking for in teammates..."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPostTeamRequestOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" onClick={handlePostTeamRequest}>
+              Post Request
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

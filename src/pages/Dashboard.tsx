@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -97,6 +98,7 @@ const colorStyles: Record<string, string> = {
 };
 
 const Dashboard = () => {
+  const { user } = useAuth();
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
@@ -105,7 +107,7 @@ const Dashboard = () => {
           {/* Welcome Section */}
           <div className="mb-8">
             <h1 className="text-3xl font-heading font-bold text-foreground mb-2">
-              Welcome back, Priya! 👋
+              Welcome back, {user?.name || user?.email?.split('@')[0] || 'User'}! 👋
             </h1>
             <p className="text-muted-foreground">
               3rd Year, Computer Science Engineering
