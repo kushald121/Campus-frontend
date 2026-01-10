@@ -13,6 +13,7 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isDemoLoading, setIsDemoLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { login } = useAuth();
@@ -22,7 +23,7 @@ const Login = () => {
     setIsLoading(true);
     
     try {
-      const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/login', {
+      const response = await fetch('http://localhost:3000/api/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -59,6 +60,54 @@ const Login = () => {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setIsDemoLoading(true);
+    
+    try {
+      // Use demo credentials
+      const demoEmail = 'demo_student@ltce.in';
+      const demoPassword = 'DemoPassword@123';
+      
+      const response = await fetch('http://localhost:3000/api/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: demoEmail, password: demoPassword }),
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        // Store the token in localStorage
+        localStorage.setItem('token', data.token);
+        
+        // Use auth context to login
+        await login(demoEmail, data.token);
+        
+        toast({
+          title: 'Demo Login Successful',
+          description: 'You have successfully logged in with demo credentials.',
+        });
+      } else {
+        toast({
+          title: 'Demo Login Failed',
+          description: data.error || 'Invalid demo credentials.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error during demo login:', error);
+      toast({
+        title: 'Error',
+        description: 'An error occurred during demo login. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDemoLoading(false);
     }
   };
 
@@ -135,6 +184,28 @@ const Login = () => {
                   <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </form>
+
+              <div className="mt-4 relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-2 text-muted-foreground">
+                    Or continue with
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full mt-4 group"
+                onClick={handleDemoLogin}
+                disabled={isDemoLoading}
+              >
+                {isDemoLoading ? 'Loading Demo...' : 'Demo Login'}
+                <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform ml-2" />
+              </Button>
 
               <p className="mt-6 text-center text-muted-foreground">
                 Don't have an account?{" "}
