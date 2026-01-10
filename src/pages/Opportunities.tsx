@@ -219,7 +219,7 @@ const Opportunities = () => {
                           {opp.image_path ? (
                             <div className="mb-4">
                               <img
-                                src={opp.image_path.startsWith('http') ? opp.image_path : `https://campusconnect-gdg-backend.onrender.com${opp.image_path}`}
+                                src={opp.image_path ? (opp.image_path.startsWith('http') ? opp.image_path : `https://campusconnect-gdg-backend.onrender.com${opp.image_path}`) : "/placeholder.svg"}
                                 alt={opp.title}
                                 className="w-full h-32 object-cover rounded-lg"
                               />

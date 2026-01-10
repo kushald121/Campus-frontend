@@ -16,6 +16,7 @@ import MarketplaceItem from "./pages/MarketplaceItem";
 import PostOpportunity from "./pages/PostOpportunity";
 import AdminApproval from "./pages/AdminApproval";
 import OpportunityDetail from "./pages/OpportunityDetail";
+import DoubtDetail from "./pages/DoubtDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,6 +37,7 @@ const App = () => (
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/post-opportunity" element={<PostOpportunity />} />
           <Route path="/admin-approval" element={<AdminApproval />} />
+          <Route path="/community/:id" element={<DoubtDetail />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />

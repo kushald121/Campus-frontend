@@ -34,7 +34,7 @@ const Marketplace = () => {
             price: item.price === "Free" ? "Free" : item.price.includes("Rent") ? "Rent" : parseInt(item.price),
             rentPrice: item.price.includes("Rent") ? parseInt(item.price.replace("Rent", "")) : undefined,
             description: item.description,
-            image: item.image_path ? `https://campusconnect-gdg-backend.onrender.com${item.image_path}` : "https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=500&h=400&fit=crop",
+            image: item.image_path ? (item.image_path.startsWith('http') ? item.image_path : `https://campusconnect-gdg-backend.onrender.com${item.image_path}`) : "https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=500&h=400&fit=crop",
             seller: { name: "Student", year: "", department: "" },
             status: item.status,
           }));

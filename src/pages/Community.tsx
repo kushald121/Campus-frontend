@@ -16,6 +16,7 @@ import {
   Award
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -214,48 +215,49 @@ const Community = () => {
                 </div>
               ) : (
                 discussions.map((discussion) => (
-                  <Card
-                    key={discussion.id}
-                    className="hover:shadow-elevated hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
-                  >
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Badge variant="secondary">{discussion.topic}</Badge>
-                          </div>
-                          <h3 className="font-heading font-semibold text-lg text-foreground hover:text-primary transition-colors">
-                            {discussion.title}
-                          </h3>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-muted-foreground text-sm line-clamp-2 mb-4">
-                        {discussion.content}
-                      </p>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-                              <User className="h-4 w-4 text-muted-foreground" />
+                  <Link to={`/community/${discussion.id}`} key={discussion.id} className="block">
+                    <Card
+                      className="hover:shadow-elevated hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
+                    >
+                      <CardHeader className="pb-3">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Badge variant="secondary">{discussion.topic}</Badge>
                             </div>
-                            <span className="text-sm font-medium">{discussion.is_anonymous ? 'Anonymous' : `User ${String(discussion.user_id).slice(0, 6)}`}</span>
+                            <h3 className="font-heading font-semibold text-lg text-foreground hover:text-primary transition-colors">
+                              {discussion.title}
+                            </h3>
                           </div>
-                          <span className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {new Date(discussion.created_at).toLocaleString()}
-                          </span>
                         </div>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <MessageSquare className="h-4 w-4" />
-                            {discussion.replies?.length || 0}
-                          </span>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-muted-foreground text-sm line-clamp-2 mb-4">
+                          {discussion.content}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
+                              <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                                <User className="h-4 w-4 text-muted-foreground" />
+                              </div>
+                              <span className="text-sm font-medium">{discussion.is_anonymous ? 'Anonymous' : `User ${String(discussion.user_id).slice(0, 6)}`}</span>
+                            </div>
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              {new Date(discussion.created_at).toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <MessageSquare className="h-4 w-4" />
+                              {discussion.replies?.length || 0}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  </Link>
                 ))
               )}
             </TabsContent>
