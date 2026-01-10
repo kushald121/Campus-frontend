@@ -23,7 +23,7 @@ const Login = () => {
     setIsLoading(true);
     
     try {
-      const response = await fetch('http://localhost:3000/api/login', {
+      const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -71,7 +71,7 @@ const Login = () => {
       const demoEmail = 'demo_student@ltce.in';
       const demoPassword = 'DemoPassword@123';
       
-      const response = await fetch('http://localhost:3000/api/login', {
+      const response = await fetch('https://campusconnect-gdg-backend.onrender.com/api/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
